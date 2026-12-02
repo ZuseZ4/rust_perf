@@ -18,8 +18,9 @@ SRC=${CUDA_OXIDE_SRC:-$PWD/.cuda-oxide}
 if [ ! -d "$SRC/.git" ]; then
   git clone --no-checkout "$REPO" "$SRC"
 fi
-if [ "$(git -C "$SRC" rev-parse HEAD)" != "$REV" ]; then
-  git -C "$SRC" fetch origin "$REV"
+# A fresh `--no-checkout` clone has HEAD set but no files, so test for the files too.
+if [ "$(git -C "$SRC" rev-parse HEAD)" != "$REV" ] || [ ! -d "$SRC/cuda-oxide" ]; then
+  git -C "$SRC" cat-file -e "$REV^{commit}" 2>/dev/null || git -C "$SRC" fetch origin "$REV"
   git -C "$SRC" checkout --detach "$REV"
 fi
 
