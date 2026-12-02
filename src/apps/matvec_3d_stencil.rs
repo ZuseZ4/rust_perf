@@ -204,23 +204,23 @@ impl<'a> KernelBase for Matvec3DStencil<'a> {
             grid_dim = [n.div_ceil(256) as u32, 1, 1],
             block_dim = [256, 1, 1],
             args = (
-                self.x as *const [Real; NNALLS],
+                unsafe { &*(self.x as *const [Real; NNALLS]) },
                 self.b as *mut [Real; NNALLS],
-                self.matrix[0] as *const [Real; NNALLS],
-                self.matrix[1] as *const [Real; NNALLS],
-                self.matrix[2] as *const [Real; NNALLS],
-                self.matrix[3] as *const [Real; NNALLS],
-                self.matrix[4] as *const [Real; NNALLS],
-                self.matrix[5] as *const [Real; NNALLS],
-                self.matrix[6] as *const [Real; NNALLS],
-                self.matrix[7] as *const [Real; NNALLS],
-                self.matrix[8] as *const [Real; NNALLS],
-                self.matrix[9] as *const [Real; NNALLS],
-                self.matrix[10] as *const [Real; NNALLS],
-                self.matrix[11] as *const [Real; NNALLS],
-                self.matrix[12] as *const [Real; NNALLS],
-                self.matrix[13] as *const [Real; NNALLS],
-                self.real_zones as *const [u64; N_DEFAULT],
+                unsafe { &*(self.matrix[0] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[1] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[2] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[3] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[4] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[5] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[6] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[7] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[8] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[9] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[10] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[11] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[12] as *const [Real; NNALLS]) },
+                unsafe { &*(self.matrix[13] as *const [Real; NNALLS]) },
+                unsafe { &*(self.real_zones as *const [u64; N_DEFAULT]) },
                 jp,
                 kp,
                 n,
@@ -283,23 +283,23 @@ use crate::common::types::Real;
 
 #[offload_kernel]
 fn matvec3dstencil(
-    x: *const [Real; NNALLS],
+    x: &[Real; NNALLS],
     b: *mut [Real; NNALLS],
-    m0: *const [Real; NNALLS],
-    m1: *const [Real; NNALLS],
-    m2: *const [Real; NNALLS],
-    m3: *const [Real; NNALLS],
-    m4: *const [Real; NNALLS],
-    m5: *const [Real; NNALLS],
-    m6: *const [Real; NNALLS],
-    m7: *const [Real; NNALLS],
-    m8: *const [Real; NNALLS],
-    m9: *const [Real; NNALLS],
-    m10: *const [Real; NNALLS],
-    m11: *const [Real; NNALLS],
-    m12: *const [Real; NNALLS],
-    m13: *const [Real; NNALLS],
-    real_zones: *const [u64; N_DEFAULT],
+    m0: &[Real; NNALLS],
+    m1: &[Real; NNALLS],
+    m2: &[Real; NNALLS],
+    m3: &[Real; NNALLS],
+    m4: &[Real; NNALLS],
+    m5: &[Real; NNALLS],
+    m6: &[Real; NNALLS],
+    m7: &[Real; NNALLS],
+    m8: &[Real; NNALLS],
+    m9: &[Real; NNALLS],
+    m10: &[Real; NNALLS],
+    m11: &[Real; NNALLS],
+    m12: &[Real; NNALLS],
+    m13: &[Real; NNALLS],
+    real_zones: &[u64; N_DEFAULT],
     jp: usize,
     kp: usize,
     n: usize,
@@ -310,42 +310,43 @@ fn matvec3dstencil(
         return;
     }
 
-    let iz = unsafe { (*real_zones)[i] } as usize;
+    let iz = real_zones[i] as usize;
     let s_jp = jp as isize;
     let s_kp = kp as isize;
 
+    let mut b0 = m0[iz] * x[(iz as isize - 1 - s_jp - s_kp) as usize];
+
+    b0 += m1[iz] * x[(iz as isize - s_jp - s_kp) as usize];
+    b0 += m2[iz] * x[(iz as isize + 1 - s_jp - s_kp) as usize];
+    b0 += m3[iz] * x[(iz as isize - 1 - s_kp) as usize];
+    b0 += m4[iz] * x[(iz as isize - s_kp) as usize];
+    b0 += m5[iz] * x[(iz as isize + 1 - s_kp) as usize];
+    b0 += m6[iz] * x[(iz as isize - 1 + s_jp - s_kp) as usize];
+    b0 += m7[iz] * x[(iz as isize + s_jp - s_kp) as usize];
+    b0 += m8[iz] * x[(iz as isize + 1 + s_jp - s_kp) as usize];
+
+    b0 += m9[iz] * x[(iz as isize - 1 - s_jp) as usize];
+    b0 += m10[iz] * x[(iz as isize - s_jp) as usize];
+    b0 += m11[iz] * x[(iz as isize + 1 - s_jp) as usize];
+    b0 += m12[iz] * x[(iz as isize - 1) as usize];
+    b0 += m13[iz] * x[iz];
+    b0 += m12[iz + 1] * x[iz + 1];
+    b0 += m11[iz - 1 + jp] * x[iz - 1 + jp];
+    b0 += m10[iz + jp] * x[iz + jp];
+    b0 += m9[iz + 1 + jp] * x[iz + 1 + jp];
+
+    b0 += m8[iz - 1 - jp + kp] * x[(iz as isize - 1 - s_jp + s_kp) as usize];
+    b0 += m7[iz - jp + kp] * x[(iz as isize - s_jp + s_kp) as usize];
+    b0 += m6[iz + 1 - jp + kp] * x[(iz as isize + 1 - s_jp + s_kp) as usize];
+    b0 += m5[iz - 1 + kp] * x[(iz as isize - 1 + s_kp) as usize];
+    b0 += m4[iz + kp] * x[(iz as isize + s_kp) as usize];
+    b0 += m3[iz + 1 + kp] * x[(iz as isize + 1 + s_kp) as usize];
+    b0 += m2[iz - 1 + jp + kp] * x[(iz as isize - 1 + s_jp + s_kp) as usize];
+    b0 += m1[iz + jp + kp] * x[(iz as isize + s_jp + s_kp) as usize];
+    b0 += m0[iz + 1 + jp + kp] * x[(iz as isize + 1 + s_jp + s_kp) as usize];
+
+    // Scatter write through `real_zones`: no partitioning strategy can prove these disjoint.
     unsafe {
-        let mut b0 = (*m0)[iz] * (*x)[(iz as isize - 1 - s_jp - s_kp) as usize];
-
-        b0 += (*m1)[iz] * (*x)[(iz as isize - s_jp - s_kp) as usize];
-        b0 += (*m2)[iz] * (*x)[(iz as isize + 1 - s_jp - s_kp) as usize];
-        b0 += (*m3)[iz] * (*x)[(iz as isize - 1 - s_kp) as usize];
-        b0 += (*m4)[iz] * (*x)[(iz as isize - s_kp) as usize];
-        b0 += (*m5)[iz] * (*x)[(iz as isize + 1 - s_kp) as usize];
-        b0 += (*m6)[iz] * (*x)[(iz as isize - 1 + s_jp - s_kp) as usize];
-        b0 += (*m7)[iz] * (*x)[(iz as isize + s_jp - s_kp) as usize];
-        b0 += (*m8)[iz] * (*x)[(iz as isize + 1 + s_jp - s_kp) as usize];
-
-        b0 += (*m9)[iz] * (*x)[(iz as isize - 1 - s_jp) as usize];
-        b0 += (*m10)[iz] * (*x)[(iz as isize - s_jp) as usize];
-        b0 += (*m11)[iz] * (*x)[(iz as isize + 1 - s_jp) as usize];
-        b0 += (*m12)[iz] * (*x)[(iz as isize - 1) as usize];
-        b0 += (*m13)[iz] * (*x)[iz];
-        b0 += (*m12)[iz + 1] * (*x)[iz + 1];
-        b0 += (*m11)[iz - 1 + jp] * (*x)[iz - 1 + jp];
-        b0 += (*m10)[iz + jp] * (*x)[iz + jp];
-        b0 += (*m9)[iz + 1 + jp] * (*x)[iz + 1 + jp];
-
-        b0 += (*m8)[iz - 1 - jp + kp] * (*x)[(iz as isize - 1 - s_jp + s_kp) as usize];
-        b0 += (*m7)[iz - jp + kp] * (*x)[(iz as isize - s_jp + s_kp) as usize];
-        b0 += (*m6)[iz + 1 - jp + kp] * (*x)[(iz as isize + 1 - s_jp + s_kp) as usize];
-        b0 += (*m5)[iz - 1 + kp] * (*x)[(iz as isize - 1 + s_kp) as usize];
-        b0 += (*m4)[iz + kp] * (*x)[(iz as isize + s_kp) as usize];
-        b0 += (*m3)[iz + 1 + kp] * (*x)[(iz as isize + 1 + s_kp) as usize];
-        b0 += (*m2)[iz - 1 + jp + kp] * (*x)[(iz as isize - 1 + s_jp + s_kp) as usize];
-        b0 += (*m1)[iz + jp + kp] * (*x)[(iz as isize + s_jp + s_kp) as usize];
-        b0 += (*m0)[iz + 1 + jp + kp] * (*x)[(iz as isize + 1 + s_jp + s_kp) as usize];
-
         (*b)[iz] = b0;
     }
 }

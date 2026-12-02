@@ -157,7 +157,7 @@ impl<'a> KernelBase for Pressure<'a> {
             block_dim = block,
             args = (
                 bvc_reg.reborrow(),
-                self.compression as *const [Real; N_DEFAULT],
+                unsafe { &*(self.compression as *const [Real; N_DEFAULT]) },
                 self.cls,
                 n,
             ),
@@ -169,9 +169,9 @@ impl<'a> KernelBase for Pressure<'a> {
             block_dim = block,
             args = (
                 p_new_reg.reborrow(),
-                self.bvc as *const [Real; N_DEFAULT],
-                self.e_old as *const [Real; N_DEFAULT],
-                self.vnewc as *const [Real; N_DEFAULT],
+                unsafe { &*(self.bvc as *const [Real; N_DEFAULT]) },
+                unsafe { &*(self.e_old as *const [Real; N_DEFAULT]) },
+                unsafe { &*(self.vnewc as *const [Real; N_DEFAULT]) },
                 self.p_cut,
                 self.eosvmax,
                 self.pmin,
@@ -234,25 +234,23 @@ use crate::common::types::Real;
 #[offload_kernel]
 fn pressure_calc1(
     mut bvc: Region<Real, Stride1D<256>>,
-    compression: *const [Real; N_DEFAULT],
+    compression: &[Real; N_DEFAULT],
     cls: Real,
     n: usize,
 ) {
     let i = Stride1D::<256>::index();
 
     if let Some(v) = bvc.get_mut() {
-        unsafe {
-            *v = cls * ((*compression)[i] + Real::from(1.0));
-        }
+        *v = cls * (compression[i] + Real::from(1.0));
     }
 }
 
 #[offload_kernel]
 fn pressure_calc2(
     mut p_new: Region<Real, Stride1D<256>>,
-    bvc: *const [Real; N_DEFAULT],
-    e_old: *const [Real; N_DEFAULT],
-    vnewc: *const [Real; N_DEFAULT],
+    bvc: &[Real; N_DEFAULT],
+    e_old: &[Real; N_DEFAULT],
+    vnewc: &[Real; N_DEFAULT],
     p_cut: Real,
     eosvmax: Real,
     pmin: Real,
@@ -261,22 +259,20 @@ fn pressure_calc2(
     let i = Stride1D::<256>::index();
 
     if let Some(v) = p_new.get_mut() {
-        unsafe {
-            let mut p = (*bvc)[i] * (*e_old)[i];
+        let mut p = bvc[i] * e_old[i];
 
-            if p.abs() < p_cut {
-                p = Real::from(0.0);
-            }
-
-            if (*vnewc)[i] >= eosvmax {
-                p = Real::from(0.0);
-            }
-
-            if p < pmin {
-                p = pmin;
-            }
-
-            *v = p;
+        if p.abs() < p_cut {
+            p = Real::from(0.0);
         }
+
+        if vnewc[i] >= eosvmax {
+            p = Real::from(0.0);
+        }
+
+        if p < pmin {
+            p = pmin;
+        }
+
+        *v = p;
     }
 }
