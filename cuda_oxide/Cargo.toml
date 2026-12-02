@@ -1,0 +1,37 @@
+[package]
+name = "rust_perf_oxide"
+version = "0.1.0"
+edition = "2024"
+
+# Standalone crate: built with the cuda-oxide codegen backend, not with the offload toolchain.
+[workspace]
+
+[dependencies]
+libc = { version = "0.2.175", default-features = false }
+cuda-device = { git = "https://github.com/NVIDIA/cuda-rust.git", rev = "32b93c104dc6e6445a9884f8e16f4862f2da951f" }
+cuda-host = { git = "https://github.com/NVIDIA/cuda-rust.git", rev = "32b93c104dc6e6445a9884f8e16f4862f2da951f" }
+cuda-core = { git = "https://github.com/NVIDIA/cuda-rust.git", rev = "32b93c104dc6e6445a9884f8e16f4862f2da951f" }
+
+[features]
+default = ["all"]
+all = [
+    "energy",
+    "fir",
+    "del_dot_vec_2d",
+    "ltimes",
+    "matvec_3d_stencil",
+    "pressure",
+    "vol3d",
+]
+energy = []
+fir = []
+del_dot_vec_2d = []
+ltimes = []
+matvec_3d_stencil = []
+pressure = []
+vol3d = []
+async_launch = []
+
+# `a64` belongs to the shared src/common/types.rs of the offload crate; it is never set here.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("a64"))'] }

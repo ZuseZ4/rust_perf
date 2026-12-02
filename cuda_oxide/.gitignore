@@ -1,0 +1,13 @@
+/target
+/.cuda-oxide
+/.oxide-artifacts
+/.*.lock
+/*.ll
+/*.ptx
+/*.ltoir
+/*.cubin
+/*.target
+/*.kernels
+/*.options
+results.csv
+/kernel-diff
